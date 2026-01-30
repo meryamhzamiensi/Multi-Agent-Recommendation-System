@@ -1,0 +1,4 @@
+[console_scripts]
+load-data = scripts.load_data:main
+multi-agent-rec = main:main
+setup-db = scripts.setup_db:main

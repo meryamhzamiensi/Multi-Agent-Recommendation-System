@@ -1,0 +1,59 @@
+version: '3.8'
+
+services:
+  # API Server
+  api:
+    build: .
+    container_name: multi-agent-api
+    ports:
+      - "8000:8000"
+    environment:
+      - OPENAI_API_KEY=${OPENAI_API_KEY}
+      - LLM_MODEL=${LLM_MODEL}
+      - DATABASE_URL=sqlite:///./data/recommendations.db
+      - LOG_LEVEL=INFO
+    volumes:
+      - ./data:/app/data
+      - ./logs:/app/logs
+    networks:
+      - multi-agent-network
+    depends_on:
+      - redis
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  # Redis for caching and task queue
+  redis:
+    image: redis:7-alpine
+    container_name: multi-agent-redis
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis-data:/data
+    networks:
+      - multi-agent-network
+
+  # Optional: Jupyter for development
+  jupyter:
+    build: .
+    container_name: multi-agent-jupyter
+    ports:
+      - "8888:8888"
+    environment:
+      - OPENAI_API_KEY=${OPENAI_API_KEY}
+    volumes:
+      - ./:/app
+      - ./notebooks:/app/notebooks
+    networks:
+      - multi-agent-network
+    command: jupyter notebook --ip=0.0.0.0 --allow-root --no-browser
+
+volumes:
+  redis-data:
+
+networks:
+  multi-agent-network:
+    driver: bridge
